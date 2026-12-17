@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swara Practice - Tanpura & Pitch</title>
+<style>
+  :root {
+    --bg: #0f1216; --panel: #171b21; --panel2: #1e232b; --line: #2a313b;
+    --text: #e6e9ee; --muted: #8b95a3; --green: #3ddc84; --amber: #f5b041; --red: #ff6b6b;
+    --accent: #6aa9ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 20px 4px; }
+  header h1 { font-size: 20px; margin: 0; font-weight: 650; }
+  header .sub { color: var(--muted); flex: 1; }
+  header .keys { color: var(--muted); font-size: 12px; }
+  header button { width: auto; }
+  kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 11px; }
+
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; padding: 8px 20px; }
+  .group { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .group h3, .card h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; color: #c5ccd6; }
+  label.check { justify-content: flex-start; }
+  select, input[type=range] { accent-color: var(--accent); }
+  select { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; max-width: 150px; }
+  input[type=range] { width: 100px; }
+  .val { color: var(--muted); min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px 12px; font: inherit; cursor: pointer; width: 100%; font-weight: 600; }
+  button:hover { border-color: var(--accent); }
+  button.on { background: #1d3b2a; border-color: var(--green); color: var(--green); }
+  .row { display: flex; gap: 6px; }
+  .hz { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .level { height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; margin-top: 8px; position: relative; }
+  #levelBar { height: 100%; width: 0; background: var(--muted); }
+  #gateMark { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--amber); }
+  .targetOnly { display: none; }
+  body.target .targetOnly { display: flex; }
+  body.target .freeOnly { display: none; }
+
+  main { display: grid; grid-template-columns: 310px 1fr; gap: 10px; padding: 8px 20px 16px; }
+  .side { display: flex; flex-direction: column; gap: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .readout { text-align: center; }
+  #noteBig { font-size: 68px; font-weight: 700; line-height: 1; margin-top: 4px; min-height: 68px; }
+  #noteAlt { color: var(--muted); font-size: 16px; min-height: 22px; }
+  #centsBig { font-size: 30px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 4px; min-height: 38px; }
+  #hzSmall { color: var(--muted); font-size: 12px; min-height: 16px; }
+  .dim { opacity: .35; }
+  .meter { position: relative; height: 30px; margin: 14px 4px 4px; background: var(--panel2); border-radius: 6px; }
+  .meter .zone { position: absolute; top: 0; bottom: 0; background: rgba(61,220,132,.22); border-left: 1px solid var(--green); border-right: 1px solid var(--green); }
+  .meter .mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--muted); }
+  #needle { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--text); left: 50%; transition: left .05s linear; }
+  .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; padding: 0 2px; }
+  .stat { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--line); }
+  .stat span { color: var(--muted); }
+  .stat b { font-variant-numeric: tabular-nums; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .card h3 { display: flex; justify-content: space-between; align-items: center; }
+  button.mini { width: auto; padding: 2px 8px; font-size: 11px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); }
+  #tStatus { font-size: 15px; font-weight: 600; margin-bottom: 8px; min-height: 22px; }
+  .progress { height: 14px; background: var(--panel2); border-radius: 7px; overflow: hidden; margin-bottom: 10px; }
+  #tBar { height: 100%; width: 0; background: var(--amber); }
+  #tBar.done { background: var(--green); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 10px; }
+  th { color: var(--muted); font-weight: 500; text-align: right; padding: 3px 2px; border-bottom: 1px solid var(--line); }
+  td { text-align: right; padding: 3px 2px; border-bottom: 1px solid #20252d; }
+  th:first-child, td:first-child { text-align: left; }
+  #graphWrap { padding: 0; overflow: hidden; position: relative; height: max(460px, calc(100vh - 330px)); }
+  #graph { width: 100%; height: 100%; display: block; position: absolute; inset: 0; }
+  footer { color: var(--muted); font-size: 12px; padding: 0 20px 16px; }
+  footer b { color: #c5ccd6; }
+
+  body.focus .controls, body.focus footer, body.focus header .sub, body.focus header .keys { display: none; }
+  body.focus #graphWrap { height: calc(100vh - 80px); }
+  @media (max-width: 800px) {
+    main { grid-template-columns: 1fr; }
+    #graphWrap { height: 380px; order: -1; }
+    body.focus #graphWrap { height: 55vh; }
+    header .keys { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Swara Practice</h1>
+  <span class="sub">Tanpura + Live Pitch Tracker + Note Steadiness</span>
+  <span class="keys"><kbd>Space</kbd> tanpura · <kbd>M</kbd> mic · <kbd>F</kbd> focus</span>
+  <button id="focusBtn">⛶ Focus</button>
+</header>
+
+<section class="controls">
+  <div class="group">
+    <h3>Shruti (Sa)</h3>
+    <label>Note <select id="saIdx"></select></label>
+    <label>Octave <select id="saOct"><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+    <label>Fine tune <input type="range" id="saFine" min="-50" max="50" step="1"><span class="val" id="saFineV"></span></label>
+    <div class="hz" id="saHz"></div>
+  </div>
+  <div class="group">
+    <h3>Tanpura</h3>
+    <button id="tanBtn">▶ Start tanpura</button>
+    <label>1st string <select id="first"><option value="P">Pa</option><option value="M">Ma</option><option value="N">Ni</option></select></label>
+    <label>Pitch <select id="tOct"><option value="0">Same as Sa</option><option value="-1">Octave lower</option></select></label>
+    <label>Rhythm <select id="rhythm"><option value="trad">Traditional</option><option value="even">Even</option></select></label>
+    <label>Volume <input type="range" id="tVol" min="0" max="1" step="0.01"><span class="val" id="tVolV"></span></label>
+    <label>1st string level <input type="range" id="firstLvl" min="0.2" max="1.5" step="0.05"><span class="val" id="firstLvlV"></span></label>
+    <label>Jawari (buzz) <input type="range" id="jawari" min="0" max="10" step="0.5"><span class="val" id="jawariV"></span></label>
+    <label>Brightness <input type="range" id="bright" min="1200" max="8000" step="100"><span class="val" id="brightV"></span></label>
+    <label>Reverb <input type="range" id="reverb" min="0" max="1" step="0.01"><span class="val" id="reverbV"></span></label>
+    <label>Cycle <input type="range" id="cycle" min="2" max="6" step="0.1"><span class="val" id="cycleV"></span></label>
+  </div>
+  <div class="group">
+    <h3>Listening</h3>
+    <button id="micBtn">🎤 Start listening</button>
+    <label>Instrument <select id="inst"><option value="voice">Voice</option><option value="flute">Flute (natural)</option><option value="violin">Violin</option></select></label>
+    <label>Response <select id="resp"><option value="fast">Fast (raw)</option><option value="balanced">Balanced</option><option value="smooth">Smooth</option></select></label>
+    <label>Noise gate <input type="range" id="gate" min="0.002" max="0.06" step="0.001"><span class="val" id="gateV"></span></label>
+    <div class="level"><div id="levelBar"></div><div id="gateMark"></div></div>
+    <div class="hz" id="rangeHint"></div>
+    <div class="hz">Raise the gate until the bar stays grey when you're silent.</div>
+  </div>
+  <div class="group">
+    <h3>Display</h3>
+    <label>Labels <select id="labels"><option value="western">Western (C, D♯…)</option><option value="carnatic">Carnatic (S, R1…)</option><option value="both">Both</option></select></label>
+    <label>Tuning <select id="tuning"><option value="ji">Just intonation</option><option value="et">Equal temperament</option></select></label>
+    <label>In-tune zone <input type="range" id="tol" min="3" max="30" step="1"><span class="val" id="tolV"></span></label>
+    <label>Time window <select id="win"><option value="6">6 s</option><option value="12">12 s</option><option value="20">20 s</option><option value="30">30 s</option></select></label>
+    <label>Zoom <select id="span"><option value="700">Close (½ octave)</option><option value="1500">Normal</option><option value="2600">Wide (2 octaves)</option></select></label>
+    <label class="check"><input type="checkbox" id="fold"> Fold octaves</label>
+  </div>
+  <div class="group">
+    <h3>Practice</h3>
+    <label>Mode <select id="mode"><option value="free">Free singing</option><option value="target">Target note</option></select></label>
+    <label class="targetOnly">Target swara <select id="tgt"></select></label>
+    <label class="targetOnly">Octave <select id="tgtOct"><option value="-1">Mandra (low)</option><option value="0">Madhya</option><option value="1">Tara (high)</option></select></label>
+    <label class="targetOnly">Hold goal <input type="range" id="goal" min="2" max="30" step="1"><span class="val" id="goalV"></span></label>
+    <div class="targetOnly row"><button id="hearBtn">🔊 Hear target</button></div>
+  </div>
+</section>
+
+<main>
+  <div class="side">
+    <section class="card readout">
+      <div id="noteBig" class="dim">–</div>
+      <div id="noteAlt"></div>
+      <div id="centsBig"></div>
+      <div id="hzSmall"></div>
+      <div class="meter"><div class="zone" id="zone"></div><div class="mid"></div><div id="needle"></div></div>
+      <div class="scale"><span>−50¢</span><span>−25</span><span>0</span><span>+25</span><span>+50¢</span></div>
+    </section>
+
+    <section class="card freeOnly">
+      <h3>Holding a note</h3>
+      <div class="stat"><span>Note</span><b id="hNote">–</b></div>
+      <div class="stat"><span>Held for</span><b id="hDur">–</b></div>
+      <div class="stat"><span>Average offset</span><b id="hMean">–</b></div>
+      <div class="stat"><span>Wobble (std dev)</span><b id="hWob">–</b></div>
+      <div class="stat"><span>Time in zone</span><b id="hZone">–</b></div>
+      <div class="stat"><span>In-tune streak</span><b id="hStreak">–</b></div>
+      <div class="stat"><span>Best streak (session)</span><b id="hBest">–</b></div>
+      <div class="note" id="lastHold"></div>
+    </section>
+
+    <section class="card targetOnly" style="flex-direction:column">
+      <h3>Target practice</h3>
+      <div id="tStatus">Sing the target note</div>
+      <div class="progress"><div id="tBar"></div></div>
+      <div class="stat"><span>Time to settle</span><b id="tSettle">–</b></div>
+      <div class="stat"><span>Wobble (std dev)</span><b id="tWob">–</b></div>
+      <div class="stat"><span>Drift</span><b id="tDrift">–</b></div>
+      <div class="stat"><span>Time in zone</span><b id="tZone">–</b></div>
+      <table><thead><tr><th>#</th><th>Held</th><th>Settle</th><th>Wobble</th><th>Drift</th><th>Score</th></tr></thead><tbody id="tLog"></tbody></table>
+      <div class="note">Score = 50% time in zone + 30% steadiness + 20% settling speed. Best this session: <b id="tBest">–</b></div>
+    </section>
+
+    <section class="card">
+      <h3>Range <button id="rangeReset" class="mini">Reset</button></h3>
+      <div class="stat"><span>Highest</span><b id="rHi">–</b></div>
+      <div class="stat"><span>Lowest</span><b id="rLo">–</b></div>
+      <div class="stat"><span>Span</span><b id="rSpan">–</b></div>
+      <div class="note">Counts notes held steadily for ⅓ s, so slides and glitches don't stretch it. Kept for this instrument across visits.</div>
+    </section>
+  </div>
+  <section class="card" id="graphWrap"><canvas id="graph"></canvas></section>
+</main>
+
+<footer>
+  <b>Use headphones</b> so the mic hears only you, not the tanpura. Set Sa, start the tanpura, then start listening.
+  Line colours: <b>green</b> = inside the in-tune zone, <b>amber</b> = within ±25¢, <b>red</b> = further off.
+  <b>Drift</b> is how much the pitch slides per second while you hold (+ means creeping sharp).
+</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+// ---------- Music model ----------
+const NOTE_NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const SWARAS = [
+  { c: 'S',  ji: 1 },     { c: 'R1', ji: 16/15 }, { c: 'R2', ji: 9/8 },  { c: 'G2', ji: 6/5 },
+  { c: 'G3', ji: 5/4 },   { c: 'M1', ji: 4/3 },   { c: 'M2', ji: 45/32 },{ c: 'P',  ji: 3/2 },
+  { c: 'D1', ji: 8/5 },   { c: 'D2', ji: 5/3 },   { c: 'N2', ji: 9/5 },  { c: 'N3', ji: 15/8 },
+];
+// pitch search range (Hz), samples analysed, decimation factor
+// relMin: floor relative to Sa (0.6 ≈ just below mandara Pa) so notes can't be read an octave too low.
+// thresh: YIN strictness; confirm: voiced frames needed to start a note; octHold: ms a ×2 jump must last.
+const INSTRUMENTS = {
+  voice:  { minF: 65,  relMin: 0,   maxF: 1100, N: 3072, dec: 2, lp: 5000, thresh: 0.15, confirm: 2, octHold: 220 },
+  // natural (standard) flutes only; bass flutes would need a lower minF and longer window
+  flute:  { minF: 140, relMin: 0.6, maxF: 2800, N: 2048, dec: 1, lp: 3500, thresh: 0.12, confirm: 3, octHold: 160 },
+  violin: { minF: 160, relMin: 0.6, maxF: 3500, N: 2048, dec: 1, lp: 6000, thresh: 0.15, confirm: 2, octHold: 180 },
+};
+const instRange = () => { const I = INSTRUMENTS[settings.inst]; return [Math.max(I.minF, I.relMin * saFreq()), I.maxF]; };
+const RESPONSE = { fast: { med: 3, ema: 0 }, balanced: { med: 5, ema: 25 }, smooth: { med: 7, ema: 70 } };
+const RHYTHMS = { even: [0.25, 0.25, 0.25, 0.25], trad: [0.28, 0.2, 0.2, 0.32] };
+
+const DEFAULTS = { saIdx: 1, saOct: 3, saFine: 0, tuning: 'ji', labels: 'western', tol: 10,
+  inst: 'voice', resp: 'balanced', fold: false, first: 'P', tVol: 0.5, cycle: 3.2, tOct: 0, gate: 0.01,
+  rhythm: 'trad', firstLvl: 0.9, jawari: 4, bright: 3200, reverb: 0.25, win: 12, span: 1500,
+  mode: 'free', tgt: 7, tgtOct: 0, goal: 8 };
+const settings = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('swara-settings') || '{}'));
+const save = () => localStorage.setItem('swara-settings', JSON.stringify(settings));
+
+let POS = [];
+const computePositions = () => { POS = SWARAS.map((s, i) => settings.tuning === 'ji' ? 1200 * Math.log2(s.ji) : i * 100); };
+computePositions();
+
+const saMidi = () => 12 * (settings.saOct + 1) + settings.saIdx;
+const saFreq = () => 440 * Math.pow(2, (saMidi() - 69) / 12 + settings.saFine / 1200);
+const isTarget = () => settings.mode === 'target';
+const targetRel = () => settings.tgtOct * 1200 + POS[settings.tgt];
+
+function nearest(rel) {
+  const oct = Math.floor(rel / 1200), w = rel - oct * 1200;
+  let best = 0, bd = Infinity;
+  for (let i = 0; i <= 12; i++) {
+    const p = i < 12 ? POS[i] : 1200, d = Math.abs(w - p);
+    if (d < bd) { bd = d; best = i; }
+  }
+  let idx = best, o = oct;
+  if (idx === 12) { idx = 0; o++; }
+  const center = o * 1200 + POS[idx];
+  return { idx, oct: o, center, dev: rel - center };
+}
+// deviation used for colouring / meter: from the nearest swara, or from the target
+function devOf(rel) {
+  if (!isTarget()) return nearest(rel).dev;
+  let d = rel - targetRel();
+  if (settings.fold) d = ((d + 600) % 1200 + 1200) % 1200 - 600;
+  return d;
+}
+function westernName(idx, oct, withOct = true) {
+  const m = saMidi() + 12 * oct + idx;
+  return NOTE_NAMES[((m % 12) + 12) % 12] + (withOct ? (Math.floor(m / 12) - 1) : '');
+}
+function carnaticName(idx, oct) {
+  const s = SWARAS[idx].c, mark = oct < 0 ? '̣' : oct > 0 ? '̇' : '';
+  return s[0] + mark.repeat(Math.min(2, Math.abs(oct))) + s.slice(1);
+}
+const primaryName = (idx, oct) => settings.labels === 'carnatic' ? carnaticName(idx, oct) : westernName(idx, oct);
+const secondaryName = (idx, oct) => settings.labels === 'both' ? carnaticName(idx, oct) : '';
+const fullName = (idx, oct) => primaryName(idx, oct) + (settings.labels === 'both' ? ' / ' + carnaticName(idx, oct) : '');
+
+// ---------- Audio ----------
+let ctx = null, bus = null, wet = null, tone = null;
+function ensureCtx() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    // shared output bus with a synthetic room reverb
+    bus = ctx.createGain(); bus.connect(ctx.destination);
+    const conv = ctx.createConvolver(); conv.buffer = makeImpulse(2.4);
+    wet = ctx.createGain(); wet.gain.value = settings.reverb * 0.9;
+    bus.connect(conv).connect(wet).connect(ctx.destination);
+    // tanpura tone: low-pass for brightness, plus a little wooden "body" warmth
+    tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = settings.bright; tone.Q.value = 0.5;
+    const body = ctx.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 220; body.Q.value = 0.8; body.gain.value = 3;
+    tone.connect(body).connect(bus);
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+function makeImpulse(sec) {
+  const sr = ctx.sampleRate, len = Math.floor(sr * sec), b = ctx.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = b.getChannelData(ch); let lp = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / sr; lp += (Math.random() * 2 - 1 - lp) * (0.5 - 0.35 * t / sec);  // darker as it decays
+      d[i] = lp * Math.exp(-t * 3.2) * Math.min(1, t / 0.01);
+    }
+  }
+  return b;
+}
+
+// Tanpura synthesis (runs in a Web Worker)
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// One plucked string: additive synthesis with a slowly falling "jawari" formant; Returns a Float32Array.
+function synthString(j, sr) {
+  const { freq, dur, seed, amp, jawari } = j;
+  const len = Math.floor(sr * dur), out = new Float32Array(len);
+  const rand = mulberry32(seed), B = 64, pluckPos = 0.13;
+  const maxK = Math.max(1, Math.min(60, Math.floor(7000 / freq)));
+  for (let k = 1; k <= maxK; k++) {
+    const fk = freq * k * Math.pow(2, (rand() - 0.5) * 0.5 / 1200);      // ±¼ cent: gentle life, not chorus
+    const w = 2 * Math.PI * fk / sr, cw = Math.cos(w), sw = Math.sin(w);
+    const ph = rand() * 2 * Math.PI; let re = Math.cos(ph), im = Math.sin(ph);
+    // plucking point shapes the spectrum; steeper rolloff = warmer
+    const base = (0.2 + Math.abs(Math.sin(Math.PI * k * pluckPos))) / Math.pow(k, 1.1);
+    const tau = 5.5 / (1 + 0.08 * k);                                    // upper partials die quickly
+    const shimF = 0.3 + rand() * 0.6, shimP = rand() * 6.28;
+    const env = t => {
+      const Fc = 320 + 1900 * Math.exp(-t / 1.4);                        // buzz sweeps ~2.2 kHz → 320 Hz
+      const lg = Math.log2(fk / Fc);
+      const boost = 1 + 0.6 * jawari * Math.exp(-lg * lg / 0.5) * (1 + 0.2 * Math.sin(6.283 * shimF * t + shimP));
+      return base * Math.exp(-t / tau) * boost * Math.min(1, t / 0.008);
+    };
+    let a0 = env(0);
+    for (let b = 0; b < len; b += B) {
+      const n = Math.min(B, len - b), a1 = env((b + n) / sr), da = (a1 - a0) / n;
+      let a = a0;
+      for (let i = 0; i < n; i++) {
+        out[b + i] += a * im;
+        const nr = re * cw - im * sw; im = re * sw + im * cw; re = nr; a += da;
+      }
+      const m = 1 / Math.sqrt(re * re + im * im); re *= m; im *= m;
+      a0 = a1;
+    }
+  }
+  const fade = Math.floor(sr * 0.4);
+  for (let i = 0; i < fade; i++) out[len - 1 - i] *= i / fade;
+  let peak = 0; for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(out[i]));
+  const g = amp * 0.5 / (peak || 1);
+  for (let i = 0; i < len; i++) out[i] *= g;
+  return out;
+}
+
+let worker = null, jobSeq = 0;
+const pendingJobs = {};
+function synthAsync(jobs) {
+  const sr = ctx.sampleRate;
+  const toBufs = outs => outs.map(o => { const b = ctx.createBuffer(1, o.length, sr); b.copyToChannel(o, 0); return b; });
+  if (worker === null) {
+    try {
+      const src = mulberry32.toString() + '\n' + synthString.toString() +
+        '\nself.onmessage = e => { const outs = e.data.jobs.map(j => synthString(j, e.data.sr));' +
+        ' self.postMessage({ id: e.data.id, outs }, outs.map(o => o.buffer)); };';
+      worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      worker.onmessage = e => { const p = pendingJobs[e.data.id]; delete pendingJobs[e.data.id]; if (p) p(e.data.outs); };
+    } catch (e) { worker = false; }
+  }
+  if (!worker) return Promise.resolve(toBufs(jobs.map(j => synthString(j, sr))));
+  const id = ++jobSeq;
+  return new Promise(res => { pendingJobs[id] = outs => res(toBufs(outs)); worker.postMessage({ id, jobs, sr }); });
+}
+
+const LOOKAHEAD = 1.2;   // seconds of plucks queued ahead: survives slow timers in background tabs
+const tan = { bufs: null, key: '', on: false, timer: null, next: 0, i: 0, gain: null, rendering: null };
+const PANS = [-0.35, -0.1, 0.1, 0.35];
+const tanKey = () => [saFreq().toFixed(3), settings.first, settings.tOct, settings.jawari].join('|');
+function ensureTanpuraBuffers() {
+  const key = tanKey();
+  if (tan.bufs && tan.key === key) return Promise.resolve();
+  if (tan.rendering && tan.rendering.key === key) return tan.rendering.p;
+  const sa = saFreq() * Math.pow(2, settings.tOct);
+  const firstRatio = { P: 3 / 4, M: 2 / 3, N: 15 / 16 }[settings.first];   // mandra Pa / Ma / Ni
+  const jobs = [[sa * firstRatio, 1.0, 11], [sa, 0.85, 23], [sa * 1.0004, 0.85, 37], [sa / 2, 1.0, 51]]
+    .map(([freq, amp, seed]) => ({ freq, amp, seed, dur: 6.5, jawari: settings.jawari }));
+  const r = { key };
+  r.p = synthAsync(jobs).then(bufs => {
+    if (tanKey() === key) { tan.bufs = bufs; tan.key = key; }   // old plucks keep playing until the new set is ready
+    if (tan.rendering === r) tan.rendering = null;
+  });
+  tan.rendering = r;
+  return r.p;
+}
+function scheduleTanpura() {
+  if (!tan.on || !tan.bufs) return;
+  const gaps = RHYTHMS[settings.rhythm] || RHYTHMS.even;
+  if (tan.next < ctx.currentTime) tan.next = ctx.currentTime + 0.05;   // never "catch up" with a burst
+  while (tan.next < ctx.currentTime + LOOKAHEAD) {
+    const s = tan.i % 4;
+    const src = ctx.createBufferSource(); src.buffer = tan.bufs[s];
+    const pan = ctx.createStereoPanner(); pan.pan.value = PANS[s];
+    const lvl = ctx.createGain(); lvl.gain.value = s === 0 ? settings.firstLvl : 1;
+    src.connect(lvl).connect(pan).connect(tan.gain);
+    src.start(tan.next);
+    tan.next += gaps[s] * settings.cycle; tan.i++;
+  }
+}
+async function startTanpura() {
+  ensureCtx(); tan.on = true;
+  $('tanBtn').textContent = 'Preparing…';
+  await ensureTanpuraBuffers();
+  if (!tan.on) return;                          // stopped while preparing
+  tan.gain = ctx.createGain(); tan.gain.gain.value = settings.tVol * 0.7; tan.gain.connect(tone);
+  tan.next = ctx.currentTime + 0.05; tan.i = 0;
+  scheduleTanpura(); tan.timer = setInterval(scheduleTanpura, 100);
+  $('tanBtn').textContent = '■ Stop tanpura'; $('tanBtn').classList.add('on');
+}
+function stopTanpura() {
+  clearInterval(tan.timer); tan.timer = null; tan.on = false;
+  if (tan.gain) { const g = tan.gain; g.gain.setTargetAtTime(0, ctx.currentTime, 0.15); setTimeout(() => g.disconnect(), 1500); tan.gain = null; }
+  $('tanBtn').textContent = '▶ Start tanpura'; $('tanBtn').classList.remove('on');
+}
+let retuneTimer = null;
+function retuneTanpura() {
+  clearTimeout(retuneTimer);
+  retuneTimer = setTimeout(() => { if (ctx) ensureTanpuraBuffers(); }, 300);
+}
+
+// reference tone for target practice
+const hearCache = {};
+async function hearTarget() {
+  ensureCtx();
+  const f = saFreq() * Math.pow(2, targetRel() / 1200), key = f.toFixed(2) + '|' + settings.jawari;
+  if (!hearCache[key]) [hearCache[key]] = await synthAsync([{ freq: f, dur: 3, seed: 99, amp: 0.9, jawari: settings.jawari * 0.5 }]);
+  const src = ctx.createBufferSource(); src.buffer = hearCache[key];
+  const g = ctx.createGain(); g.gain.value = Math.max(0.3, settings.tVol) * 0.9;
+  src.connect(g).connect(tone); src.start();
+}
+
+// Pitch detection (YIN)
+let micLP = null, analyser = null, micStream = null, timeBuf = null, yinBuf = null, decBuf = null;
+async function startMic() {
+  ensureCtx();
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: {
+      echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) { alert('Microphone access failed: ' + e.message); return; }
+  const src = ctx.createMediaStreamSource(micStream);
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 55;   // remove rumble / handling noise
+  micLP = ctx.createBiquadFilter(); micLP.type = 'lowpass'; micLP.frequency.value = INSTRUMENTS[settings.inst].lp;
+  analyser = ctx.createAnalyser(); analyser.fftSize = 4096;
+  src.connect(hp).connect(micLP).connect(analyser);           // never routed to the speakers
+  timeBuf = new Float32Array(analyser.fftSize);
+  yinBuf = new Float32Array(analyser.fftSize);
+  decBuf = new Float32Array(analyser.fftSize);
+  $('micBtn').textContent = '■ Stop listening'; $('micBtn').classList.add('on');
+}
+function stopMic() {
+  if (micStream) micStream.getTracks().forEach(t => t.stop());
+  micStream = null; analyser = null;
+  $('micBtn').textContent = '🎤 Start listening'; $('micBtn').classList.remove('on');
+}
+
+function detectPitch(buf, sr, minF, maxF, thresh = 0.15) {
+  const N = buf.length, W = N >> 1;
+  let rms = 0; for (let i = 0; i < N; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / N);
+  if (rms < settings.gate) return { rms, freq: null };
+  const tauMin = Math.max(2, Math.floor(sr / maxF));
+  const tauMax = Math.min(W - 2, Math.ceil(sr / minF));
+  const d = yinBuf;
+  for (let tau = 1; tau <= tauMax + 1; tau++) {
+    let s = 0;
+    for (let i = 0; i < W; i++) { const x = buf[i] - buf[i + tau]; s += x * x; }
+    d[tau] = s;
+  }
+  d[0] = 1; let run = 0;
+  for (let tau = 1; tau <= tauMax + 1; tau++) { run += d[tau]; d[tau] = run > 0 ? d[tau] * tau / run : 1; }
+  // first dip under the threshold = fundamental period (guards against octave-down errors)
+  let tau = -1;
+  for (let t = tauMin; t <= tauMax; t++) {
+    if (d[t] < thresh) { while (t + 1 <= tauMax && d[t + 1] < d[t]) t++; tau = t; break; }
+  }
+  if (tau < 0) {
+    let best = tauMin; for (let t = tauMin; t <= tauMax; t++) if (d[t] < d[best]) best = t;
+    if (d[best] > 0.22) return { rms, freq: null };     // too breathy / noisy to trust
+    // take the first local dip almost as good as the best one: the global minimum is often 2× the period
+    tau = best;
+    for (let t = tauMin + 1; t < best; t++) {
+      if (d[t] <= d[t - 1] && d[t] <= d[t + 1] && d[t] < d[best] + 0.06) { tau = t; break; }
+    }
+  }
+  const x0 = d[tau - 1], x1 = d[tau], x2 = d[tau + 1], den = x0 - 2 * x1 + x2;
+  const shift = den !== 0 ? 0.5 * (x0 - x2) / den : 0;
+  return { rms, freq: sr / (tau + shift), clarity: 1 - x1 };
+}
+
+// A sudden ×2 / ×½ jump is folded back as a harmonic error unless it lasts > 220 ms.
+const oct = { last: null, pending: 0, since: 0 };
+function octaveGuard(f, now) {
+  if (oct.last === null) { oct.last = f; return f; }
+  const l = Math.log2(f / oct.last), k = Math.round(l);
+  if (k !== 0 && Math.abs(l - k) < 0.1) {
+    if (oct.pending !== k) { oct.pending = k; oct.since = now; }
+    if (now - oct.since < INSTRUMENTS[settings.inst].octHold) { const g = f / Math.pow(2, k); oct.last = g; return g; }
+  }
+  oct.pending = 0; oct.last = f; return f;
+}
+
+// ---------- Tracking state ----------
+const history = [];           // {t, rel, dev}
+let med = [], ema = null, voicedRun = 0, lastVoiced = 0, prevNow = 0, lastNote = null;
+const view = { c: 600, target: 600 };
+const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+const fmtC = c => (c >= 0 ? '+' : '−') + Math.abs(c).toFixed(0) + '¢';
+const clamp01 = v => Math.max(0, Math.min(100, v));
+function zoneColor(dev) {
+  const a = Math.abs(dev);
+  if (isTarget() && a > 150) return '#5b6573';
+  return a <= settings.tol ? '#3ddc84' : a <= 25 ? '#f5b041' : '#ff6b6b';
+}
+function resetTracking() { med = []; ema = null; oct.last = null; voicedRun = 0; }
+
+function analyse(now) {
+  analyser.getFloatTimeDomainData(timeBuf);
+  const inst = INSTRUMENTS[settings.inst];
+  let seg = timeBuf.subarray(timeBuf.length - inst.N), sr = ctx.sampleRate;
+  if (inst.dec === 2) {           // halve the sample rate for voice: 4× less work, same accuracy
+    const n = inst.N >> 1;
+    for (let i = 0; i < n; i++) decBuf[i] = 0.25 * seg[2 * i - (i ? 1 : 0)] + 0.5 * seg[2 * i] + 0.25 * seg[2 * i + 1];
+    seg = decBuf.subarray(0, n); sr /= 2;
+  }
+  const [minF, maxF] = instRange();
+  const r = detectPitch(seg, sr, minF, maxF, inst.thresh);
+  if (!r.freq) { voicedRun = 0; if (now - lastVoiced > 250) resetTracking(); return { rel: null, level: r.rms }; }
+  voicedRun++;
+  const f = octaveGuard(r.freq, now);
+  const rs = RESPONSE[settings.resp];
+  med.push(f); while (med.length > rs.med) med.shift();
+  let c = 1200 * Math.log2(median(med) / saFreq());
+  if (rs.ema > 0 && ema !== null && Math.abs(c - ema) < 60) {
+    const dt = Math.min(100, now - lastVoiced);
+    ema += (c - ema) * (1 - Math.exp(-dt / rs.ema)); c = ema;
+  } else ema = c;              // big jumps (new note) pass through instantly
+  lastVoiced = now;
+  if (voicedRun < inst.confirm) return { rel: null, level: r.rms };   // need two voiced frames to start a note
+  return { rel: c, level: r.rms };
+}
+
+// ---------- Free mode: hold statistics ----------
+let hold = null, lastHoldText = '', bestStreak = 0;
+function endHold(now) {
+  if (hold && (now - hold.start) > 1000 && hold.w > 0.3) {
+    const sd = Math.sqrt(hold.S / hold.w);
+    lastHoldText = `Last: ${primaryName(hold.idx, hold.oct)} · ${((now - hold.start) / 1000).toFixed(1)}s · avg ${fmtC(hold.mean)} · wobble ±${sd.toFixed(1)}¢ · ${Math.round(100 * hold.inZone / hold.w)}% in zone`;
+  }
+  hold = null;
+}
+function updateHold(rel, now, dt) {
+  if (rel === null) { if (hold && now - lastVoiced > 300) endHold(now); return; }
+  if (!hold || Math.abs(rel - hold.center) > 70) {
+    endHold(now); const n = nearest(rel);
+    hold = { idx: n.idx, oct: n.oct, center: n.center, start: now, w: 0, mean: 0, S: 0, inZone: 0, streak: 0 };
+  }
+  const dev = rel - hold.center, inZone = Math.abs(dev) <= settings.tol;
+  hold.streak = inZone ? hold.streak + dt : 0;
+  bestStreak = Math.max(bestStreak, hold.streak);
+  if (now - hold.start < 250) return;          // skip the attack
+  hold.w += dt;
+  const d = dev - hold.mean; hold.mean += dt / hold.w * d; hold.S += dt * d * (dev - hold.mean);
+  if (inZone) hold.inZone += dt;
+}
+
+// ---------- Target mode: attempts ----------
+const att = { cur: null, log: [], best: null, n: 0 };
+function newAttempt(now) {
+  return { start: now, lastNear: now, runStart: null, outSince: null, run: 0, longest: 0, settle: null, done: false,
+    w: 0, mean: 0, S: 0, inZ: 0, st: 0, stt: 0, sd: 0, std: 0 };
+}
+function attemptMetrics(a) {
+  const wob = a.w > 0 ? Math.sqrt(a.S / a.w) : null;
+  const den = a.w * a.stt - a.st * a.st;
+  const drift = a.w > 0.5 && den > 1e-6 ? (a.w * a.std - a.st * a.sd) / den : null;
+  const zone = a.w > 0 ? 100 * a.inZ / a.w : 0;
+  const score = Math.round(0.5 * zone + 0.3 * (wob === null ? 0 : clamp01(100 - 4 * wob))
+    + 0.2 * (a.settle === null ? 0 : clamp01(100 - 40 * a.settle)));
+  return { wob, drift, zone, score };
+}
+function finishAttempt() {
+  const a = att.cur; att.cur = null;
+  const dur = (a.lastNear - a.start) / 1000;
+  if (dur < 1) return;
+  const m = attemptMetrics(a);
+  att.n++;
+  att.log.unshift({ n: att.n, held: a.longest, done: a.done, settle: a.settle, ...m });
+  att.log.length = Math.min(att.log.length, 8);
+  att.best = Math.max(att.best ?? 0, m.score);
+  renderLog();
+}
+function updateAttempt(rel, now) {
+  const dev = rel === null ? null : devOf(rel);
+  const near = dev !== null && Math.abs(dev) <= 150;
+  let a = att.cur;
+  if (!a) { if (!near) return; a = att.cur = newAttempt(now); }
+  if (!near) {
+    if (a.runStart !== null && now - a.lastNear > 250) a.runStart = null;
+    if (now - a.lastNear > 450) finishAttempt();
+    return;
+  }
+  const dt = Math.min(0.1, (now - a.lastNear) / 1000);
+  a.lastNear = now;
+  const inZ = Math.abs(dev) <= settings.tol;
+  if (inZ) { if (a.runStart === null) a.runStart = now; a.outSince = null; }
+  else if (a.runStart !== null) {             // forgive excursions shorter than 250 ms
+    if (a.outSince === null) a.outSince = now;
+    if (now - a.outSince > 250) { a.runStart = null; a.outSince = null; }
+  }
+  a.run = a.runStart !== null ? (now - a.runStart) / 1000 : 0;
+  a.longest = Math.max(a.longest, a.run);
+  if (a.settle === null && a.run >= 0.3) a.settle = (a.runStart - a.start) / 1000;
+  if (a.run >= settings.goal) a.done = true;
+  if (a.settle === null) return;               // statistics only once i've settled on the note
+  const t = (now - a.start) / 1000;
+  a.w += dt; const d = dev - a.mean; a.mean += dt / a.w * d; a.S += dt * d * (dev - a.mean);
+  a.st += dt * t; a.stt += dt * t * t; a.sd += dt * dev; a.std += dt * t * dev;
+  if (inZ) a.inZ += dt;
+}
+function renderLog() {
+  $('tLog').innerHTML = att.log.map(r => `<tr><td>${r.n}${r.done ? ' ✓' : ''}</td><td>${r.held.toFixed(1)}s</td>` +
+    `<td>${r.settle === null ? '–' : r.settle.toFixed(1) + 's'}</td><td>${r.wob === null ? '–' : '±' + r.wob.toFixed(1) + '¢'}</td>` +
+    `<td>${r.drift === null ? '–' : fmtC(r.drift) + '/s'}</td><td><b>${r.score}</b></td></tr>`).join('');
+  $('tBest').textContent = att.best ?? '–';
+}
+
+// ---------- Range: lowest / highest steadily-held note (stored in Hz, per instrument) ----------
+const ranges = JSON.parse(localStorage.getItem('swara-range') || '{}');
+const rng = { cand: null, since: 0 };
+function updateRange(rel, now) {
+  if (rel === null) { rng.cand = null; return; }
+  const n = nearest(rel);
+  if (Math.abs(n.dev) > 40) { rng.cand = null; return; }           // between notes: a slide, not a held note
+  if (rng.cand !== n.center) { rng.cand = n.center; rng.since = now; return; }
+  if (now - rng.since < 330) return;
+  const f = saFreq() * Math.pow(2, n.center / 1200);
+  const r = ranges[settings.inst] || (ranges[settings.inst] = { lo: f, hi: f });
+  if (f < r.lo * 0.999 || f > r.hi * 1.001) {
+    r.lo = Math.min(r.lo, f); r.hi = Math.max(r.hi, f);
+    localStorage.setItem('swara-range', JSON.stringify(ranges));
+  }
+}
+function rangeName(f) {
+  const n = nearest(1200 * Math.log2(f / saFreq()));
+  return fullName(n.idx, n.oct) + ` · ${f.toFixed(0)} Hz`;
+}
+function renderRange() {
+  const r = ranges[settings.inst];
+  if (!r) { ['rHi', 'rLo', 'rSpan'].forEach(id => $(id).textContent = '–'); return; }
+  $('rHi').textContent = rangeName(r.hi);
+  $('rLo').textContent = rangeName(r.lo);
+  const semis = Math.round(12 * Math.log2(r.hi / r.lo)), o = Math.floor(semis / 12), st = semis % 12;
+  $('rSpan').textContent = semis === 0 ? '–' : (o ? `${o} oct` + (st ? ' + ' : '') : '') + (st ? `${st} semitone${st > 1 ? 's' : ''}` : '');
+}
+
+// ---------- Main loop ----------
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.1, (now - prevNow) / 1000); prevNow = now;
+  let rel = null, level = 0;
+  if (analyser) ({ rel, level } = analyse(now));
+  if (isTarget()) updateAttempt(rel, now); else updateHold(rel, now, dt);
+  updateRange(rel, now);
+  if (rel !== null) history.push({ t: now, rel, dev: devOf(rel) });
+  else if (history.length && history[history.length - 1].rel !== null) history.push({ t: now, rel: null });
+  while (history.length && now - history[0].t > (settings.win + 1) * 1000) history.shift();
+  updateReadout(rel, now, level);
+  renderRange();
+  drawGraph(now, rel, dt);
+}
+
+function setMeter(dev) {
+  $('centsBig').textContent = fmtC(dev);
+  $('centsBig').style.color = zoneColor(dev);
+  $('needle').style.left = (50 + Math.max(-50, Math.min(50, dev))) + '%';
+  $('needle').style.background = zoneColor(dev);
+}
+function updateReadout(rel, now, level) {
+  $('levelBar').style.width = Math.min(100, level / 0.15 * 100) + '%';
+  $('levelBar').style.background = level >= settings.gate ? 'var(--green)' : 'var(--muted)';
+  const tgt = isTarget();
+  if (tgt) {
+    const tr = targetRel(), ti = settings.tgt, to = settings.tgtOct;
+    $('noteBig').textContent = primaryName(ti, to);
+    if (rel !== null) {
+      const n = nearest(rel), dev = devOf(rel);
+      $('noteAlt').textContent = Math.abs(dev) > 50 ? 'you: ' + fullName(n.idx, n.oct) : secondaryName(ti, to);
+      setMeter(dev); $('noteBig').classList.remove('dim');
+      $('hzSmall').textContent = (saFreq() * Math.pow(2, rel / 1200)).toFixed(1) + ' Hz';
+      lastNote = { t: now };
+    } else if (!lastNote || now - lastNote.t > 400) {
+      $('noteAlt').textContent = secondaryName(ti, to);
+      $('noteBig').classList.add('dim'); $('centsBig').textContent = '';
+      $('hzSmall').textContent = 'target ' + (saFreq() * Math.pow(2, tr / 1200)).toFixed(1) + ' Hz';
+      $('needle').style.background = 'var(--muted)';
+    }
+    const a = att.cur;
+    if (a) {
+      const m = attemptMetrics(a);
+      $('tStatus').textContent = a.done ? `✓ Goal reached — ${a.run.toFixed(1)} s and counting`
+        : a.settle === null ? 'Settling…' : a.run > 0 ? `Holding ${a.run.toFixed(1)} / ${settings.goal} s` : 'Back into the zone…';
+      $('tBar').style.width = Math.min(100, 100 * a.run / settings.goal) + '%';
+      $('tBar').classList.toggle('done', a.done);
+      $('tSettle').textContent = a.settle === null ? '…' : a.settle.toFixed(2) + ' s';
+      $('tWob').textContent = m.wob === null ? '–' : '±' + m.wob.toFixed(1) + '¢';
+      $('tDrift').textContent = m.drift === null ? '–' : fmtC(m.drift) + '/s';
+      $('tZone').textContent = a.w > 0 ? Math.round(m.zone) + '%' : '–';
+    } else {
+      $('tStatus').textContent = `Sing ${fullName(ti, to)} and hold it for ${settings.goal} s`;
+      $('tBar').style.width = '0%';
+    }
+    return;
+  }
+  if (rel !== null) {
+    const n = nearest(rel); lastNote = { t: now };
+    $('noteBig').textContent = primaryName(n.idx, n.oct);
+    $('noteAlt').textContent = secondaryName(n.idx, n.oct);
+    setMeter(n.dev);
+    $('hzSmall').textContent = (saFreq() * Math.pow(2, rel / 1200)).toFixed(1) + ' Hz';
+    $('noteBig').classList.remove('dim');
+  } else if (!lastNote || now - lastNote.t > 400) {
+    $('noteBig').classList.add('dim'); $('centsBig').textContent = ''; $('hzSmall').textContent = '';
+    $('needle').style.background = 'var(--muted)';
+  }
+  if (hold && hold.w > 0) {
+    $('hNote').textContent = fullName(hold.idx, hold.oct);
+    $('hDur').textContent = ((now - hold.start) / 1000).toFixed(1) + ' s';
+    $('hMean').textContent = fmtC(hold.mean);
+    $('hWob').textContent = '±' + Math.sqrt(hold.S / hold.w).toFixed(1) + '¢';
+    $('hZone').textContent = Math.round(100 * hold.inZone / hold.w) + '%';
+    $('hStreak').textContent = hold.streak.toFixed(1) + ' s';
+  } else if (!hold) {
+    ['hNote', 'hDur', 'hMean', 'hWob', 'hZone', 'hStreak'].forEach(id => $(id).textContent = '–');
+  }
+  $('hBest').textContent = bestStreak.toFixed(1) + ' s';
+  $('lastHold').textContent = lastHoldText;
+}
+
+// Graph Rendering
+const cv = $('graph'), g = cv.getContext('2d');
+function drawGraph(now, rel, dt) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const both = settings.labels === 'both', tgt = isTarget();
+  const L = 52, R = both ? 46 : 12;
+  const foldC = c => ((c % 1200) + 1200) % 1200;
+  const SPAN = settings.span;
+
+  let lo, hi;
+  if (settings.fold) { lo = -80; hi = 1280; }
+  else {
+    if (tgt) view.target = targetRel();
+    else if (rel !== null) {
+      const m = SPAN * 0.18;
+      if (rel < view.c - SPAN / 2 + m || rel > view.c + SPAN / 2 - m) view.target = rel;
+    }
+    view.c += (view.target - view.c) * Math.min(1, dt * 2.5);
+    lo = view.c - SPAN / 2; hi = view.c + SPAN / 2;
+  }
+  const y = c => H - (c - lo) / (hi - lo) * H;
+  const x = t => W - R - (now - t) / (settings.win * 1000) * (W - L - R);
+
+  // in-tune band: around the target, or around the nearest swara
+  let bands = [];
+  if (tgt) { const c = settings.fold ? foldC(targetRel()) : targetRel(); bands = [c]; if (settings.fold && c === 0) bands.push(1200); }
+  else if (rel !== null) { const c = nearest(rel).center; bands = settings.fold ? [foldC(c)].concat(foldC(c) === 0 ? [1200] : []) : [c]; }
+  g.fillStyle = tgt ? 'rgba(61,220,132,0.16)' : 'rgba(61,220,132,0.11)';
+  for (const c of bands) g.fillRect(L, y(c + settings.tol), W - L - R, y(c - settings.tol) - y(c + settings.tol));
+
+  // swara lines
+  g.font = '12px system-ui, sans-serif'; g.textBaseline = 'middle';
+  const o0 = Math.floor(lo / 1200) - 1, o1 = Math.ceil(hi / 1200);
+  const tr = targetRel();
+  for (let o = o0; o <= o1; o++) for (let i = 0; i < 12; i++) {
+    const c = o * 1200 + POS[i];
+    if (c < lo || c > hi) continue;
+    const yy = Math.round(y(c)) + 0.5;
+    const isSa = i === 0, isPa = i === 7;
+    const isTgt = tgt && (settings.fold ? i === settings.tgt : Math.abs(c - tr) < 1);
+    g.strokeStyle = isTgt ? '#3ddc84' : isSa ? '#6aa9ff' : isPa ? '#55606e' : '#262c35';
+    g.lineWidth = isTgt ? 2 : isSa ? 1.6 : 1;
+    if (tgt && !isTgt && !isSa) g.globalAlpha = 0.5;
+    g.beginPath(); g.moveTo(L, yy); g.lineTo(W - R, yy); g.stroke();
+    const oc = settings.fold ? 0 : o;
+    g.fillStyle = isTgt ? '#3ddc84' : isSa ? '#9cc4ff' : isPa ? '#aab4c0' : '#7d8794';
+    g.textAlign = 'right';
+    g.fillText(settings.labels === 'carnatic' ? carnaticName(i, oc) : westernName(i, oc, !settings.fold), L - 8, yy);
+    if (both) { g.textAlign = 'left'; g.fillText(carnaticName(i, oc), W - R + 8, yy); }
+    g.globalAlpha = 1;
+  }
+
+  // time grid (every 2 s)
+  g.strokeStyle = '#1c2128'; g.lineWidth = 1;
+  for (let s = 2; s < settings.win; s += 2) { const xx = Math.round(x(now - s * 1000)) + 0.5; g.beginPath(); g.moveTo(xx, 0); g.lineTo(xx, H); g.stroke(); }
+
+  // pitch trace
+  g.lineWidth = 3; g.lineCap = 'round';
+  let prev = null;
+  for (const p of history) {
+    if (p.rel === null) { prev = null; continue; }
+    const c = settings.fold ? foldC(p.rel + 50) - 50 : p.rel;   // keep Sa (±50¢) next to the bottom line
+    if (prev && Math.abs(c - prev.c) < 400 && p.t - prev.t < 150) {
+      g.strokeStyle = zoneColor(p.dev);
+      g.beginPath(); g.moveTo(x(prev.t), y(prev.c)); g.lineTo(x(p.t), y(c)); g.stroke();
+    }
+    prev = { t: p.t, c };
+  }
+  if (rel !== null && prev) {
+    g.fillStyle = zoneColor(devOf(rel));
+    g.beginPath(); g.arc(x(prev.t), y(prev.c), 6, 0, 6.283); g.fill();
+  }
+  if (!analyser) {
+    g.fillStyle = '#8b95a3'; g.textAlign = 'center'; g.font = '15px system-ui, sans-serif';
+    g.fillText('Press “Start listening” (or M) and allow the microphone', (W + L - R) / 2, H / 2);
+  }
+}
+
+// UI wiring
+function fillTargetOptions() {
+  const sel = $('tgt'), v = settings.tgt;
+  sel.innerHTML = '';
+  SWARAS.forEach((s, i) => sel.add(new Option(settings.labels === 'carnatic' ? s.c
+    : settings.labels === 'both' ? `${westernName(i, 0, false)} / ${s.c}` : westernName(i, 0, false), i)));
+  sel.value = v;
+}
+function setMode() {
+  document.body.classList.toggle('target', isTarget());
+  att.cur = null; resetTracking();
+}
+function toggleFocus() {
+  const on = document.body.classList.toggle('focus');
+  $('focusBtn').textContent = on ? '✕ Exit focus' : '⛶ Focus';
+  try { if (on) document.documentElement.requestFullscreen?.(); else if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+}
+function initUI() {
+  NOTE_NAMES.forEach((n, i) => $('saIdx').add(new Option(n, i)));
+  fillTargetOptions();
+  const bind = (id, key, parse, after) => {
+    const el = $(id);
+    if (el.type === 'checkbox') el.checked = settings[key]; else el.value = settings[key];
+    el.addEventListener('input', () => {
+      settings[key] = el.type === 'checkbox' ? el.checked : parse(el.value);
+      save(); refreshLabels(); after && after();
+    });
+  };
+  const retune = () => { retuneTanpura(); fillTargetOptions(); };
+  bind('saIdx', 'saIdx', Number, retune);
+  bind('saOct', 'saOct', Number, retune);
+  bind('saFine', 'saFine', Number, retuneTanpura);
+  bind('first', 'first', String, retuneTanpura);
+  bind('tOct', 'tOct', Number, retuneTanpura);
+  bind('jawari', 'jawari', Number, retuneTanpura);
+  bind('rhythm', 'rhythm', String);
+  bind('bright', 'bright', Number, () => { if (tone) tone.frequency.setTargetAtTime(settings.bright, ctx.currentTime, 0.05); });
+  bind('firstLvl', 'firstLvl', Number);
+  bind('reverb', 'reverb', Number, () => { if (wet) wet.gain.setTargetAtTime(settings.reverb * 0.9, ctx.currentTime, 0.05); });
+  bind('tVol', 'tVol', Number, () => { if (tan.gain && tan.on) tan.gain.gain.setTargetAtTime(settings.tVol * 0.7, ctx.currentTime, 0.05); });
+  bind('cycle', 'cycle', Number);
+  bind('inst', 'inst', String, () => { resetTracking(); if (micLP) micLP.frequency.value = INSTRUMENTS[settings.inst].lp; });
+  bind('resp', 'resp', String, resetTracking);
+  bind('gate', 'gate', Number);
+  bind('labels', 'labels', String, fillTargetOptions);
+  bind('tuning', 'tuning', String, computePositions);
+  bind('tol', 'tol', Number);
+  bind('win', 'win', Number);
+  bind('span', 'span', Number);
+  bind('fold', 'fold', Boolean);
+  bind('mode', 'mode', String, setMode);
+  bind('tgt', 'tgt', Number, () => { att.cur = null; });
+  bind('tgtOct', 'tgtOct', Number, () => { att.cur = null; });
+  bind('goal', 'goal', Number);
+  $('tanBtn').onclick = () => tan.on ? stopTanpura() : startTanpura();
+  $('micBtn').onclick = () => analyser ? stopMic() : startMic();
+  $('hearBtn').onclick = hearTarget;
+  $('focusBtn').onclick = toggleFocus;
+  $('rangeReset').onclick = () => { delete ranges[settings.inst]; localStorage.setItem('swara-range', JSON.stringify(ranges)); };
+  document.addEventListener('keydown', e => {
+    const tag = (document.activeElement?.tagName || '');
+    if (e.ctrlKey || e.metaKey || e.altKey || tag === 'SELECT' || tag === 'INPUT') return;
+    const k = e.key.toLowerCase();
+    if (k === ' ') { e.preventDefault(); document.activeElement?.blur(); $('tanBtn').click(); }
+    else if (k === 'm') $('micBtn').click();
+    else if (k === 'f') toggleFocus();
+  });
+  setMode(); refreshLabels();
+}
+function refreshLabels() {
+  $('saFineV').textContent = (settings.saFine > 0 ? '+' : '') + settings.saFine + '¢';
+  $('saHz').textContent = `Sa = ${NOTE_NAMES[settings.saIdx]}${settings.saOct} · ${saFreq().toFixed(2)} Hz`;
+  $('tVolV').textContent = Math.round(settings.tVol * 100) + '%';
+  $('firstLvlV').textContent = Math.round(settings.firstLvl * 100) + '%';
+  $('jawariV').textContent = settings.jawari;
+  $('brightV').textContent = (settings.bright / 1000).toFixed(1) + 'k';
+  const [rlo, rhi] = instRange();
+  $('rangeHint').textContent = `Listening range ${Math.round(rlo)}–${Math.round(rhi)} Hz` +
+    (settings.inst === 'flute' ? ' · tuned for natural flutes, not bass flutes' : '') + (settings.inst === 'voice' ? '' : ' (lower limit follows Sa: set Sa to your instrument\'s Sa)');
+  $('reverbV').textContent = Math.round(settings.reverb * 100) + '%';
+  $('cycleV').textContent = settings.cycle.toFixed(1) + 's';
+  $('gateV').textContent = settings.gate.toFixed(3);
+  $('gateMark').style.left = Math.min(100, settings.gate / 0.15 * 100) + '%';
+  $('tolV').textContent = '±' + settings.tol + '¢';
+  $('goalV').textContent = settings.goal + 's';
+  $('zone').style.left = (50 - settings.tol) + '%'; $('zone').style.width = (2 * settings.tol) + '%';
+}
+initUI();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
